@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -151,6 +151,9 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         # included: update_contents asks which entry a code belongs to.
         self.known_codes: frozenset[str] = frozenset()
         self.delivered: list[dict] = []
+        # id(parcel) -> the code its contents text is stored under, so a
+        # contents change can be re-applied without a fetch.
+        self._parcel_codes: dict[int, str] = {}
         # The whole order records behind this cycle's parcels, for diagnostics
         # only: they hold what ``published_raw`` keeps out of state and events.
         self.orders: list[dict] = []
@@ -211,13 +214,27 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
 
     def _apply_contents(self, parcel: dict) -> dict:
         """Put the user's own contents text over the carrier's, when there is one."""
-        user_value = self.contents_store.get(parcel["barcode"])
+        code = parcel.get("barcode") or ""
+        self._parcel_codes[id(parcel)] = code
+        user_value = self.contents_store.get(code)
         if user_value is not None:
             parcel["contents"] = user_value
         return parcel
 
+    @callback
+    def async_reapply_contents(self) -> None:
+        """Re-read the contents store into the published parcels, without a poll."""
+        for parcel in [*(self.data or []), *self.delivered]:
+            parcel["contents"] = None
+            code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+            user_value = self.contents_store.get(code)
+            if user_value is not None:
+                parcel["contents"] = user_value
+        self.async_update_listeners()
+
     def _publish(self, parcels: list[dict], *, stamp_success: bool) -> list[dict]:
         """Split normalised parcels, fire events and schedule the next poll."""
+        self._parcel_codes = {}
         parcels = [self._apply_contents(parcel) for parcel in parcels]
         self.known_codes = frozenset(
             normalize_code(parcel["barcode"]) for parcel in parcels if parcel["barcode"]

@@ -28,7 +28,7 @@ from custom_components.airmee.contents import (
 )
 from custom_components.airmee.sensor import AirmeeNextDeliverySensor
 
-from .payloads import active_sample
+from .payloads import active_sample, delivered_sample
 
 _TRACK_PATH = "custom_components.airmee.tracking.api.AirmeeApiClient.async_get_parcel"
 _INBOX_PATH = (
@@ -47,7 +47,7 @@ async def _tracking(hass, codes=("AAA111",)) -> MockConfigEntry:
     return entry
 
 
-def _account(number: str = "a") -> MockConfigEntry:
+def _account(number: str = "a", options=None) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         unique_id=f"account:{number}",
@@ -56,6 +56,7 @@ def _account(number: str = "a") -> MockConfigEntry:
             CONF_ACCESS_TOKEN: "acc",
             CONF_REFRESH_TOKEN: "ref",
         },
+        options=options or {},
     )
 
 
@@ -161,15 +162,16 @@ async def test_update_contents_set_replace_clear_on_single_entry(hass):
     assert _store(entry).get("AAA111") is None
 
 
-async def test_unchanged_contents_writes_nothing_and_does_not_refresh(hass):
+async def test_unchanged_contents_writes_nothing_and_does_not_notify(hass):
     entry = await _tracking(hass)
     await _load(hass, entry)
     coordinator = entry.runtime_data.coordinator
     await _call(hass, {"tracking_code": "AAA111", "contents": "Shoes"})
-    with patch.object(coordinator, "async_request_refresh", new=AsyncMock()) as refresh:
-        await _call(hass, {"tracking_code": "AAA111", "contents": "Shoes"})
-        await _call(hass, {"tracking_code": "AAA111", "contents": "  "})
-        assert refresh.await_count == 1
+    listener = MagicMock()
+    coordinator.async_add_listener(listener)
+    await _call(hass, {"tracking_code": "AAA111", "contents": "Shoes"})
+    await _call(hass, {"tracking_code": "AAA111", "contents": "  "})
+    assert listener.call_count == 1
 
 
 async def test_untracked_code_can_be_set(hass):
@@ -193,6 +195,17 @@ async def test_track_parcel_with_contents_and_untrack_drops_it(hass):
         assert _store(entry).get("NEW123") == "Lamp"
         assert entry.runtime_data.coordinator.data[0]["contents"] == "Lamp"
         # tracked already: a changed value replaces, an unchanged one is a no-op
+        with patch.object(
+            entry.runtime_data.coordinator, "async_request_refresh", new=AsyncMock()
+        ) as refresh:
+            await hass.services.async_call(
+                DOMAIN,
+                "track_parcel",
+                {"tracking_code": "NEW123", "contents": "Chair"},
+                blocking=True,
+            )
+        refresh.assert_not_called()
+        assert entry.runtime_data.coordinator.data[0]["contents"] == "Chair"
         await hass.services.async_call(
             DOMAIN,
             "track_parcel",
@@ -390,3 +403,148 @@ def test_next_delivery_attribute_carries_contents():
     coordinator.data = [_parcel("Running shoes")]
     sensor = AirmeeNextDeliverySensor(coordinator, entry)
     assert sensor.extra_state_attributes["contents"] == "Running shoes"
+
+
+def _no_poll(coordinator):
+    """Patch every way a coordinator could reach the carrier again."""
+    return (
+        patch.object(coordinator, "async_request_refresh", new=AsyncMock()),
+        patch(_TRACK_PATH, new=AsyncMock(side_effect=AssertionError("polled"))),
+        patch(_INBOX_PATH, new=AsyncMock(side_effect=AssertionError("polled"))),
+    )
+
+
+async def _call_no_poll(hass, service, data, *coordinators):
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        refreshes = []
+        for coordinator in coordinators:
+            first, *rest = _no_poll(coordinator)
+            refreshes.append(stack.enter_context(first))
+            for extra in rest:
+                stack.enter_context(extra)
+        await hass.services.async_call(DOMAIN, service, data, blocking=True)
+        await hass.async_block_till_done()
+    for refresh in refreshes:
+        refresh.assert_not_called()
+
+
+async def test_update_contents_tracking_does_not_poll(hass):
+    entry = await _tracking(hass)
+    await _load(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    listener = MagicMock()
+    coordinator.async_add_listener(listener)
+    data = {"tracking_code": "AAA111", "contents": "Shoes"}
+    await _call_no_poll(hass, "update_contents", data, coordinator)
+    assert coordinator.data[0]["contents"] == "Shoes"
+    assert listener.call_count == 1
+    await _call_no_poll(hass, "update_contents", data, coordinator)
+    assert listener.call_count == 1
+    await _call_no_poll(
+        hass, "update_contents", {"tracking_code": "AAA111"}, coordinator
+    )
+    assert coordinator.data[0]["contents"] is None
+    assert listener.call_count == 2
+    # clearing a code no entry lists changes nothing
+    await _call_no_poll(hass, "update_contents", {"tracking_code": "NOPE"}, coordinator)
+    assert listener.call_count == 2
+
+
+async def test_update_contents_account_does_not_poll_and_reaches_delivered(hass):
+    account = _account(options={"delivered_filter_type": "parcels"})
+    await _load(hass, account, inbox=[active_sample(7), delivered_sample(8)])
+    coordinator = account.runtime_data.coordinator
+    assert [p["barcode"] for p in coordinator.delivered] == ["8"]
+    listener = MagicMock()
+    coordinator.async_add_listener(listener)
+    await _call_no_poll(
+        hass, "update_contents", {"tracking_code": "7", "contents": "Hat"}, coordinator
+    )
+    await _call_no_poll(
+        hass, "update_contents", {"tracking_code": "8", "contents": "Cap"}, coordinator
+    )
+    assert coordinator.data[0]["contents"] == "Hat"
+    assert coordinator.delivered[0]["contents"] == "Cap"
+    assert listener.call_count == 2
+    await _call_no_poll(hass, "update_contents", {"tracking_code": "8"}, coordinator)
+    assert coordinator.delivered[0]["contents"] is None
+
+
+async def test_track_parcel_already_tracked_does_not_poll(hass):
+    entry = await _tracking(hass)
+    await _load(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    listener = MagicMock()
+    coordinator.async_add_listener(listener)
+    data = {"tracking_code": "AAA111", "contents": "Shoes"}
+    await _call_no_poll(hass, "track_parcel", data, coordinator)
+    assert coordinator.data[0]["contents"] == "Shoes"
+    await _call_no_poll(hass, "track_parcel", data, coordinator)
+    assert listener.call_count == 1
+
+
+async def test_code_in_two_entries_reapplies_both_without_polling(hass):
+    tracking = await _tracking(hass, codes=("7",))
+    account = _account()
+    await _load(hass, tracking, account, inbox=[active_sample(7)])
+    t_coord = tracking.runtime_data.coordinator
+    a_coord = account.runtime_data.coordinator
+    t_listener, a_listener = MagicMock(), MagicMock()
+    t_coord.async_add_listener(t_listener)
+    a_coord.async_add_listener(a_listener)
+    await _call_no_poll(
+        hass,
+        "update_contents",
+        {"tracking_code": "7", "contents": "Hat"},
+        t_coord,
+        a_coord,
+    )
+    assert t_coord.data[0]["contents"] == "Hat"
+    assert a_coord.data[0]["contents"] == "Hat"
+    assert t_listener.call_count == 1
+    assert a_listener.call_count == 1
+
+
+async def test_contents_change_fires_no_event(hass):
+    entry = await _tracking(hass)
+    await _load(hass, entry)
+    events = []
+    for name in (
+        "registered",
+        "parcel_status_changed",
+        "parcel_delivered",
+        "parcel_delivery_time_changed",
+    ):
+        hass.bus.async_listen(
+            f"{DOMAIN}_parcel_{name}".replace("parcel_parcel", "parcel"), events.append
+        )
+    await _call(hass, {"tracking_code": "AAA111", "contents": "Shoes"})
+    assert events == []
+
+
+async def test_barcode_less_parcel_is_left_alone_by_reapply_and_poll(hass):
+    entry = await _tracking(hass)
+    await _load(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    _store(entry).async_set("NONE", "Not for it")
+    parcel = {**coordinator.data[0], "barcode": None}
+    coordinator._publish([parcel], stamp_success=True)
+    coordinator.async_reapply_contents()
+    assert parcel["contents"] is None
+    coordinator._publish([parcel], stamp_success=True)
+    assert parcel["contents"] is None
+
+
+async def test_reapply_uses_the_code_the_poll_stored_under(hass):
+    entry = await _tracking(hass)
+    await _load(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    _store(entry).async_set("REAL", "Hat")
+    parcel = {**coordinator.data[0], "barcode": "REAL"}
+    coordinator._publish([parcel], stamp_success=True)
+    assert parcel["contents"] == "Hat"
+    parcel["barcode"] = "CHANGED"
+    coordinator.async_reapply_contents()
+    assert parcel["contents"] == "Hat"
