@@ -1,11 +1,16 @@
 """Tests for the parcel contents field and the update_contents action."""
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.airmee.calendar import AirmeeDeliveriesCalendar
 from custom_components.airmee.const import (
@@ -548,3 +553,33 @@ async def test_reapply_uses_the_code_the_poll_stored_under(hass):
     parcel["barcode"] = "CHANGED"
     coordinator.async_reapply_contents()
     assert parcel["contents"] == "Hat"
+
+
+async def test_untrack_while_not_loaded_forgets_the_contents(hass, hass_storage):
+    entry = await _tracking(hass, codes=("AAA111",))
+    await _load(hass, entry)
+    await _call(hass, {"tracking_code": "AAA111", "contents": "Lamp"})
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
+    key = f"{DOMAIN}.contents.{entry.entry_id}"
+    assert hass_storage[key]["data"]["by_code"] == {"AAA111": "Lamp"}
+
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    await hass.services.async_call(
+        DOMAIN, "untrack_parcel", {"tracking_code": "AAA111"}, blocking=True
+    )
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
+    await hass.async_block_till_done()
+
+    assert entry.options[CONF_PARCELS] == []
+    assert "AAA111" not in hass_storage[key]["data"]["by_code"]
+
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await _load(hass, entry)
+    with patch(_TRACK_PATH, new=AsyncMock(return_value=active_sample())):
+        await hass.services.async_call(
+            DOMAIN, "track_parcel", {"tracking_code": "AAA111"}, blocking=True
+        )
+        await hass.async_block_till_done()
+    assert _store(entry).get("AAA111") is None
