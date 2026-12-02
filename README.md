@@ -58,6 +58,7 @@ A custom Home Assistant integration that tracks your [Airmee](https://airmee.com
   link (the `phone_number_hash` parameter in your browser's developer tools
   while the tracking page loads)
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -73,6 +74,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/airmee` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
