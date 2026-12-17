@@ -211,7 +211,7 @@ logger:
 
 ## Troubleshooting
 
-- **A parcel shows `unknown` (tracking links)** — Airmee answered with nothing for that link: the token or the phone number hash is wrong, or the tracker has expired. Check both; a rejected hash starts a re-enter prompt.
+- **A parcel shows `unknown` (tracking links)** — Airmee answered with nothing for that link: the token or the phone number hash is wrong, or the tracker has expired. Airmee gives the same empty answer in all three cases, so check both and replace the hash from the entry's **Reconfigure** menu if needed.
 - **Home Assistant asks to log in again (account)** — Airmee rejected the stored login. Repeat the SMS step with the same phone number.
 - **A status logs "Unrecognised Airmee status"** — please [open an issue](https://github.com/ha-parcel-integrations/ha-airmee/issues/new?template=unrecognised_status.yml) with the logged line so the mapping can be extended.
 

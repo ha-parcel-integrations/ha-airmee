@@ -165,7 +165,7 @@ plus any key containing a sensitive `_`-separated word (name, address, phone,
 lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
 
 **Still to confirm with a real parcel:** the raw enum is present on the
-tracking route; the hash boundary; whether `id`/`receipt_id` is stable and
+tracking route; whether `id`/`receipt_id` is stable and
 non-personal; whether the tracking route sends the dropoff fields in the same
 shape as the account route (Unix seconds as decimal strings, confirmed there);
 the shape of `collection_point`/`parcel_locker`; the
@@ -176,6 +176,10 @@ refresh and `deliveries` responses.
 `https://tracking.airmee.com/#/track/<token>`; the path form without `#` is a
 404. The page sends the visitor to `#/verify-phone/<token>` first, then calls
 `track_by_url`, which is still the route the site itself uses.
+
+**Confirmed (#2):** the hash is enforced. A missing or wrong hash gets the same
+empty `200` as an unknown token, so setup keeps asking for it and the empty
+answer cannot be turned into an auth failure.
 
 ## Options and reloads
 

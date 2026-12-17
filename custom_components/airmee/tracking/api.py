@@ -104,8 +104,8 @@ class AirmeeApiClient:
                 self._warned_empty = True
                 _LOGGER.warning(
                     "Airmee returned no order for a tracked link. Check the "
-                    "tracking link and the phone number hash (Configure the "
-                    "integration to re-enter it); finished parcels also expire"
+                    "tracking link and the phone number hash (Reconfigure the "
+                    "entry to re-enter it); finished parcels also expire"
                 )
             return None
         order = orders[0]
