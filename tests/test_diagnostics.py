@@ -18,7 +18,7 @@ def test_redact_keeps_every_key_and_replaces_sensitive_values():
     raw = active_sample()
     raw.update(
         {
-            "tracking_url": "https://tracking.airmee.com/track/tok",
+            "tracking_url": "https://tracking.airmee.com/#/track/tok",
             "courier_lat": 59.3,
             "courier_lng": 18.0,
             "receiver_phone": "+46700000000",
@@ -99,7 +99,7 @@ def _entry(data: dict) -> MagicMock:
             "sender": "Example Shop",
             "receiver": "Jane Doe",
             "contents": "Running shoes",
-            "url": "https://tracking.airmee.com/track/tok",
+            "url": "https://tracking.airmee.com/#/track/tok",
             "status": "out_for_delivery",
             "raw": published_raw(active_sample()),
         }

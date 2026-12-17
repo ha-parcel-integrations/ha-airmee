@@ -168,9 +168,14 @@ lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
 tracking route; the hash boundary; whether `id`/`receipt_id` is stable and
 non-personal; whether the tracking route sends the dropoff fields in the same
 shape as the account route (Unix seconds as decimal strings, confirmed there);
-the shape of `collection_point`/`parcel_locker`; the consumer URL shape; the
+the shape of `collection_point`/`parcel_locker`; the
 accepted `country_code` format (entered verbatim); the exact shape of the
 refresh and `deliveries` responses.
+
+**Confirmed (#7):** the consumer link is the hash route
+`https://tracking.airmee.com/#/track/<token>`; the path form without `#` is a
+404. The page sends the visitor to `#/verify-phone/<token>` first, then calls
+`track_by_url`, which is still the route the site itself uses.
 
 ## Options and reloads
 

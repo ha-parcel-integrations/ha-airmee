@@ -296,7 +296,7 @@ def test_normalize_delivered_parcel():
 
 def test_url_is_the_reconstructed_consumer_link_without_the_hash():
     parcel = normalize_parcel(delivered_sample(), tracking_code="tok")
-    assert parcel["url"] == "https://tracking.airmee.com/track/tok"
+    assert parcel["url"] == "https://tracking.airmee.com/#/track/tok"
     assert tracking_url(None) is None
 
 

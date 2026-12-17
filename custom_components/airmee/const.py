@@ -71,7 +71,7 @@ CAPABILITIES = CAPABILITIES_BY_VARIANT["Tracking"]
 # is answered with HTTP 200 and an empty ``order_details`` list.
 TRACKING_API_URL = "https://api.airmee.com/track/track_by_url"
 TRACKING_ORIGIN = "https://tracking.airmee.com"
-TRACKING_URL = "https://tracking.airmee.com/track/{tracking_code}"
+TRACKING_URL = "https://tracking.airmee.com/#/track/{tracking_code}"
 
 # The customer app's backend. Phone-OTP login, raw-token ``Authorization``.
 ACCOUNT_API_URL = "https://api.airmee.com/customer"
