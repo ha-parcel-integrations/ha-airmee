@@ -75,6 +75,7 @@ _FORMATTED_STATUS_MAP: dict[str, ParcelStatus] = {
     "your product has been picked up": ParcelStatus.OUT_FOR_DELIVERY,
     "courier on route to pickup location": ParcelStatus.IN_TRANSIT,
     "unassigned": ParcelStatus.REGISTERED,
+    "courier not yet assigned": ParcelStatus.REGISTERED,
     "scanned": ParcelStatus.REGISTERED,
     "failed": ParcelStatus.PROBLEM,
     "returned": ParcelStatus.RETURNING,

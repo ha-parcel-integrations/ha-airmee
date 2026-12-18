@@ -114,7 +114,8 @@ shapes are reported by `_warn_shape`, which logs the call and the top-level
 `new_timeline[-1].courier_status`; `courier_status_formatted` is mapped only
 when the raw enum is absent, and only for unambiguous strings. A real
 account-route parcel carried only the text, so there the text map is the status
-source: add each string as it is seen. `picked up` reading as `in_transit` while
+source: add each string as it is seen. The tracking route does carry the
+enum per `new_timeline` event (#1). `picked up` reading as `in_transit` while
 `your product has been picked up` reads as `out_for_delivery` is not a
 contradiction — the app shows "On its way" for the second one, and its courier
 event says the delivery route has started (#3). An unmapped
@@ -164,8 +165,7 @@ timeline stays out because `history` covers it. The whole record stays on
 plus any key containing a sensitive `_`-separated word (name, address, phone,
 lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
 
-**Still to confirm with a real parcel:** the raw enum is present on the
-tracking route; whether `id`/`receipt_id` is stable and
+**Still to confirm with a real parcel:** whether `id`/`receipt_id` is stable and
 non-personal; whether the tracking route sends the dropoff fields in the same
 shape as the account route (Unix seconds as decimal strings, confirmed there);
 the shape of `collection_point`/`parcel_locker`; the

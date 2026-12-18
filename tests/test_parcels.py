@@ -81,6 +81,7 @@ def test_status_lookup_ignores_case_and_whitespace():
         ("Your product has been picked up", ParcelStatus.OUT_FOR_DELIVERY),
         ("Courier on route to pickup location", ParcelStatus.IN_TRANSIT),
         ("Unassigned", ParcelStatus.REGISTERED),
+        ("Courier not yet assigned", ParcelStatus.REGISTERED),
         ("Scanned", ParcelStatus.REGISTERED),
         ("Failed", ParcelStatus.PROBLEM),
         ("Returned", ParcelStatus.RETURNING),
