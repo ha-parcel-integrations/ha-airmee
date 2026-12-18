@@ -119,10 +119,10 @@ what your tracked parcels are actually doing:
 - A small, fixed per-hub offset is added on top, so not every Airmee
   hub out there polls at exactly the same second.
 
-Account mode reads Airmee's delivery window, so a parcel that is out for
+Both modes read Airmee's delivery window, so a parcel that is out for
 delivery is polled every 45 minutes until an hour before its window opens, and
-every 15 minutes from then on. A parcel without a readable window (tracking
-links mode: not confirmed yet) is polled every 15 minutes right away. Account
+every 15 minutes from then on. A parcel without a readable window is polled
+every 15 minutes right away. Account
 mode never pauses — the inbox poll is also how new parcels are found — and
 falls back to the 45-minute schedule when nothing is out for delivery.
 Tracking links mode pauses as described above.

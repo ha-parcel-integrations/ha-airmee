@@ -275,10 +275,9 @@ def test_account_variant_has_no_url():
     assert "url" not in CAPABILITIES_BY_VARIANT["Account"]
 
 
-def test_delivery_window_is_claimed_for_the_account_variant_only():
-    """The tracking route's window has not been seen, so only Account claims it."""
-    assert "delivery_window" in CAPABILITIES_BY_VARIANT["Account"]
-    assert "delivery_window" not in CAPABILITIES_BY_VARIANT["Tracking"]
+def test_delivery_window_is_claimed_for_both_variants():
+    for capabilities in CAPABILITIES_BY_VARIANT.values():
+        assert "delivery_window" in capabilities
     parcel = normalize_parcel(active_sample())
     assert parcel["planned_from"] is not None and parcel["planned_to"] is not None
 

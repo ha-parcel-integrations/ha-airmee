@@ -82,7 +82,7 @@ _FORMATTED_STATUS_MAP: dict[str, ParcelStatus] = {
 }
 
 # The dropoff window fields are Unix seconds sent as decimal strings (confirmed
-# on the account route).
+# on both routes).
 PLANNED_TIMES_VALIDATED = True
 
 # Plausible Unix-seconds range (2015-01-01 .. 2100-01-01). Anything outside it

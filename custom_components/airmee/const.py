@@ -50,14 +50,14 @@ KNOWN_CAPABILITIES = frozenset(
 # ``weight``, ``dimensions`` and ``pickup_point`` have no confirmed source field.
 # The account inbox has no tracking token to build a ``url`` from.
 CAPABILITIES_BY_VARIANT = {
-    "Tracking": frozenset({"url", "history"}),
+    "Tracking": frozenset({"url", "delivery_window", "history"}),
     "Account": frozenset({"delivery_window", "history"}),
 }
 
 # Fields not confirmed yet — the docs site shows them as "awaiting data".
 # Move a field into the declaration above once a real parcel shows it.
 PENDING_CAPABILITIES_BY_VARIANT = {
-    "Tracking": frozenset({"delivery_window", "pickup_point"}),
+    "Tracking": frozenset({"pickup_point"}),
     "Account": frozenset({"pickup_point"}),
 }
 # Aliased to the tracking source, as the flat shape the parcel tests check.

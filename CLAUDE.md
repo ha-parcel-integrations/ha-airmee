@@ -54,8 +54,9 @@ vocabulary. This section is integration-level decisions only.
 **Pre-release (pre-1.0).** The order object and the closed `CourierStatus` enum
 were read off the Airmee app's data model, not off a captured parcel. One
 consented account-route parcel has since settled the dropoff window and two
-formatted status texts; the tracking route and the rest of the checklist below
-are still assumptions, so the WARNING net stays up (unmapped status, schema
+formatted status texts, and one parcel seen on both routes (#1) confirmed the
+tracking route's enum and window; the rest of the checklist below is still
+assumption, so the WARNING net stays up (unmapped status, schema
 drift, unreadable time, and — while `STATUS_MAP_VALIDATED` is `False` — each
 mapped value the first time it is seen, since the map as a whole is still the
 app's, not a parcel's). Do not move to 1.0.0 before the checklist is clear.
@@ -139,15 +140,13 @@ point and not returning) reads 0 until Airmee reveals a pickup point earlier;
 that is a pending item, not a reason to drop the sensor. `awaiting_pickup`
 lists parcels at the point.
 
-**`None` on purpose** (`CAPABILITIES_BY_VARIANT`: Tracking = `url`, `history`;
-Account = `delivery_window`, `history`): the dropoff fields
-(`dropoff_earliest_time`, `dropoff_latest_time`, `dropoff_eta`) are Unix seconds
-sent as decimal strings, confirmed on the account route only, so there
-`planned_from`/`planned_to` are filled and `delivery_window` is claimed. The
-tracking route is not claimed until its payload has been seen; the normaliser is
-shared, so a window that route sends in the same shape is filled too, and any
-other shape stays `None` with the one-shot WARNING (`PLANNED_TIMES_VALIDATED` is
-the switch). `pickup_point`, `receiver`, `weight`, `dimensions` have no
+**`None` on purpose** (`CAPABILITIES_BY_VARIANT`: Tracking = `url`,
+`delivery_window`, `history`; Account = `delivery_window`, `history`): the
+dropoff fields (`dropoff_earliest_time`, `dropoff_latest_time`, `dropoff_eta`)
+are Unix seconds sent as decimal strings, confirmed on both routes (the same
+parcel gave the same window on each, #1), so `planned_from`/`planned_to` are
+filled and `delivery_window` is claimed for both. Any other shape stays `None`
+with the one-shot WARNING (`PLANNED_TIMES_VALIDATED` is the switch). `pickup_point`, `receiver`, `weight`, `dimensions` have no
 confirmed source. Times are accepted only as Unix seconds in a plausible range,
 as a number or a string of digits. On a delivered order the account route has
 no timeline, but `dropoff_eta` holds the drop-off moment (matched the Airmee
@@ -166,9 +165,7 @@ plus any key containing a sensitive `_`-separated word (name, address, phone,
 lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
 
 **Still to confirm with a real parcel:** whether `id`/`receipt_id` is stable and
-non-personal; whether the tracking route sends the dropoff fields in the same
-shape as the account route (Unix seconds as decimal strings, confirmed there);
-the shape of `collection_point`/`parcel_locker`; the
+non-personal; the shape of `collection_point`/`parcel_locker`; the
 accepted `country_code` format (entered verbatim); the exact shape of the
 refresh and `deliveries` responses.
 
