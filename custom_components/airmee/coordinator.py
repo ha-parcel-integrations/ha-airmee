@@ -229,13 +229,29 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
 
     @callback
     def async_reapply_contents(self) -> None:
-        """Re-read the contents store into the published parcels, without a poll."""
-        for parcel in [*(self.data or []), *self.delivered]:
-            parcel["contents"] = None
-            code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
-            user_value = self.contents_store.get(code)
-            if user_value is not None:
-                parcel["contents"] = user_value
+        """Re-read the contents store into the published parcels, without a poll.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        old_codes = self._parcel_codes
+        codes: dict[int, str] = {}
+
+        def reapplied(parcels: list[dict]) -> list[dict]:
+            fresh = []
+            for parcel in parcels:
+                code = old_codes.get(id(parcel), parcel.get("barcode") or "")
+                copy = {**parcel, "contents": None}
+                user_value = self.contents_store.get(code)
+                if user_value is not None:
+                    copy["contents"] = user_value
+                codes[id(copy)] = code
+                fresh.append(copy)
+            return fresh
+
+        self.data = reapplied(self.data or [])
+        self.delivered = reapplied(self.delivered)
+        self._parcel_codes = codes
         self.async_update_listeners()
 
     def _publish(self, parcels: list[dict], *, stamp_success: bool) -> list[dict]:
