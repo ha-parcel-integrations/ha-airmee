@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Collection
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -254,7 +255,13 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         self._parcel_codes = codes
         self.async_update_listeners()
 
-    def _publish(self, parcels: list[dict], *, stamp_success: bool) -> list[dict]:
+    def _publish(
+        self,
+        parcels: list[dict],
+        *,
+        stamp_success: bool,
+        never_fetched: Collection[str] = (),
+    ) -> list[dict]:
         """Split normalised parcels, fire events and schedule the next poll."""
         self._parcel_codes = {}
         parcels = [self._apply_contents(parcel) for parcel in parcels]
@@ -271,8 +278,16 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         normalized_active = sort_parcels_by_ts(active, "planned_from")
 
         # Events and remembered state cover every parcel; the retention option
-        # only limits what the delivered sensor shows.
-        incoming = normalized_active + delivered_sorted
+        # only limits what the delivered sensor shows. A never-fetched parcel
+        # stays out: its placeholder status is not the carrier's, and the first
+        # real one would otherwise fire as a change or a delivery. One already
+        # known keeps its remembered state.
+        incoming = [
+            parcel
+            for parcel in normalized_active + delivered_sorted
+            if parcel["barcode"] not in never_fetched
+            or parcel["barcode"] in (self._known_state or {})
+        ]
         self._fire_change_events(incoming)
         self._known_state = {
             parcel["barcode"]: parcel["status"]
