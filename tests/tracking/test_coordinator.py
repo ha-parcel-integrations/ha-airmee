@@ -65,7 +65,7 @@ async def test_update_merges_multiple_parcels(hass):
     assert len(data) == 1  # one active
     assert data[0]["barcode"] == ACTIVE_CODE
     assert len(coordinator.delivered) == 1
-    assert "pin" not in data[0]["raw"]
+    assert "pin" not in data[0]["extra"]
     assert [order["pin"] for order in coordinator.orders] == ["1234", "1234"]
     assert coordinator.last_success_time is not None
 
@@ -635,3 +635,17 @@ async def test_a_parcel_the_delivered_list_leaves_out_still_fires_delivered(hass
 
     assert sorted(e.data["barcode"] for e in delivered) == sorted([first, second])
     assert len(coordinator.delivered) == 1
+
+
+async def test_unknown_order_fields_are_reported(hass, caplog):
+    entry = _entry_with([{CONF_TRACKING_CODE: ACTIVE_CODE}])
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = {**active_sample(), "brand_new": 1}
+    coordinator = AirmeeCoordinator(hass, client, entry)
+
+    data = await coordinator._async_update_data()
+
+    assert "brand_new" in caplog.text
+    assert "brand_new" not in data[0]["extra"]
+    assert coordinator.orders[0]["brand_new"] == 1

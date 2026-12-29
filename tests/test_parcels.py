@@ -230,7 +230,7 @@ CANONICAL_KEYS = [
     "weight",
     "dimensions",
     "history",
-    "raw",
+    "extra",
 ]
 
 
@@ -505,7 +505,7 @@ def test_barcode_is_the_token_else_id_else_receipt_id():
     assert normalize_parcel(raw)["barcode"] is None
 
 
-def test_raw_only_carries_the_allowlisted_fields():
+def test_extra_only_carries_the_allowlisted_fields():
     raw = delivered_sample()
     raw["courier_lat"] = 59.3
     raw["door_code"] = "1234"
@@ -513,14 +513,9 @@ def test_raw_only_carries_the_allowlisted_fields():
     raw["proxy_personal_number"] = {"proxy_personal_number": "x"}
     raw["something_new"] = "unknown"
 
-    published = normalize_parcel(raw)["raw"]
+    published = normalize_parcel(raw)["extra"]
 
-    assert set(published) == {
-        "courier_status_formatted",
-        "dropoff_earliest_time",
-        "dropoff_latest_time",
-        "dropoff_eta",
-    }
+    assert published == {"courier_status_formatted": "Delivered"}
     assert raw["pin"] == "1234"
 
 

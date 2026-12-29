@@ -38,6 +38,7 @@ TO_REDACT = {
     "extra_information",
     "customer_profile",
     "dropoff_feedback",
+    "dropoff_message",
     "return_reason",
     # getting into the building, and who may collect
     "door_code",

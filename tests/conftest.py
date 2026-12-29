@@ -20,10 +20,11 @@ def reset_one_shot_warnings():
     test's one-shot-warning assertion would depend on which test already
     triggered that status code first.
     """
-    from custom_components.airmee import parcels
+    from custom_components.airmee import extra_fields, parcels
 
     parcels._unmapped_statuses_logged.clear()
     parcels._unconfirmed_mappings_logged.clear()
+    extra_fields._unknown_fields_logged.clear()
     yield
 
 

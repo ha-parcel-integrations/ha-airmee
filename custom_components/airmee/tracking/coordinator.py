@@ -21,6 +21,7 @@ from ..coordinator import (
     BACKOFF_CAP_SECONDS,
     AirmeeBaseCoordinator,
 )
+from ..extra_fields import warn_unknown_fields
 from ..parcels import normalize_parcel
 from .api import AirmeeApiClient, AirmeeApiError
 
@@ -144,6 +145,8 @@ class AirmeeCoordinator(AirmeeBaseCoordinator):
             raws_by_code[code] = {}
 
         self.orders = list(raws_by_code.values())
+        for order in self.orders:
+            warn_unknown_fields(order)
         include_history = self._include_history
         entries = [
             (

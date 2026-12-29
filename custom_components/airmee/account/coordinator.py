@@ -17,6 +17,7 @@ from ..coordinator import (
     AirmeeBaseCoordinator,
     _hottest_tier_minutes,
 )
+from ..extra_fields import warn_unknown_fields
 from ..parcels import normalize_parcel
 from .client import (
     AirmeeAccountAuthError,
@@ -61,6 +62,8 @@ class AirmeeAccountCoordinator(AirmeeBaseCoordinator):
         self._consecutive_429 = 0
 
         self.orders = orders
+        for order in self.orders:
+            warn_unknown_fields(order)
         include_history = self._include_history
         parcels = [
             normalize_parcel(order, include_history=include_history) for order in orders

@@ -165,6 +165,8 @@ The `status` field is the carrier-agnostic enum shared by the whole integration 
 
 Airmee's own status name is always available as `raw_status`.
 
+The `extra` attribute holds the few other fields Airmee sends that can be useful, such as the live expected time; [API fields](docs/api-fields.md) lists every field and what we do with it.
+
 ## Events
 
 The integration fires these on the event bus (also available as device triggers on the Airmee device):

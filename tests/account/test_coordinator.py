@@ -57,7 +57,7 @@ async def test_inbox_is_split_into_active_and_delivered(hass):
 
     assert [p["barcode"] for p in data] == ["1"]
     assert [p["barcode"] for p in coordinator.delivered] == ["2"]
-    assert "pin" not in data[0]["raw"]
+    assert "pin" not in data[0]["extra"]
     assert [order["pin"] for order in coordinator.orders] == ["1234", "1234"]
     assert data[0]["status"] is ParcelStatus.OUT_FOR_DELIVERY
     assert data[0]["url"] is None
@@ -289,3 +289,17 @@ async def test_failed_poll_drops_the_overnight_interval(hass):
     assert coordinator.update_interval <= timedelta(
         minutes=MID_INTERVAL_MINUTES + STAGGER_MINUTES
     )
+
+
+async def test_unknown_order_fields_are_reported(hass, caplog):
+    entry = _entry()
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_deliveries.return_value = [{**active_sample(1), "brand_new": 1}]
+    coordinator = AirmeeAccountCoordinator(hass, client, entry)
+
+    data = await coordinator._async_update_data()
+
+    assert "brand_new" in caplog.text
+    assert "brand_new" not in data[0]["extra"]
+    assert coordinator.orders[0]["brand_new"] == 1

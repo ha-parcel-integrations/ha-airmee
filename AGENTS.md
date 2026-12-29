@@ -155,14 +155,18 @@ app to the minute on four deliveries), so `delivered_at` falls back to it.
 **Barcode.** Tracking: the user's token (the record's own `id` is unconfirmed).
 Account: the order's `id`, else `receipt_id`; an order with neither is skipped.
 
-**`raw` is an allowlist.** `published_raw` passes only `PUBLISHED_RAW_FIELDS`, so
-names, addresses, courier location, `pin`, `qrcode`, door codes and any field not
-seen before stay out of attributes and events. Add a field only if it is
-non-personal, about the parcel or its delivery, and useful in an automation; the
-timeline stays out because `history` covers it. The whole record stays on
-`coordinator.orders` for diagnostics, where `diagnostics.py` redacts exact keys
-plus any key containing a sensitive `_`-separated word (name, address, phone,
-lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
+**`extra` is an allowlist.** `extra_fields.py` places every known order field in
+`EXTRA_FIELDS` or `WITHHELD_FIELDS`, one list for both sources because they
+share the order record. A field is published only when it is non-personal, about
+the parcel or its delivery, and useful in an automation; one in neither set is
+logged once, by name only. Placing a field means changing the set and its row in
+`docs/api-fields.md`; a test compares the two. `live_eta` is `dropoff_eta` as an
+ISO string, left out once delivered because it then holds the delivery moment.
+Six published fields have no confirmed type (`_TYPE_STILL_OPEN` in the test):
+their names were seen on a real order, their values were not. The whole record
+stays on `coordinator.orders` for diagnostics, where `diagnostics.py` redacts
+exact keys plus any key containing a sensitive `_`-separated word (name, address,
+phone, lat/lng, token, hash, url, pin, qr…) — keys are kept, values replaced.
 
 **Still to confirm with a real parcel:** whether `id`/`receipt_id` is stable and
 non-personal; the shape of `collection_point`/`parcel_locker`; the
@@ -335,7 +339,7 @@ stays unit-testable without Home Assistant. Config: `ConfigEntry.runtime_data`
 loop (one bad parcel doesn't fail the poll) but **not** around the whole update
 (the coordinator wraps that). Entities: `has_entity_name` + `translation_key`,
 `icons.json`, translated units, `_attr_attribution`, `_unrecorded_attributes` on
-anything with a parcel list or `raw`. Over-redact diagnostics — they get pasted
+anything with a parcel list or `extra`. Over-redact diagnostics — they get pasted
 into public issues.
 
 ## Running tests

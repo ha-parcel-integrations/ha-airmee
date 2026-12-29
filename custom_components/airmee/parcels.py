@@ -29,6 +29,7 @@ from .const import (
     TRACKING_URL,
     ParcelStatus,
 )
+from .extra_fields import build_extra
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -237,8 +238,7 @@ def build_history(
     """Build the canonical ``history`` list from the carrier's event list.
 
     Each entry is ``{timestamp, status, raw_status}`` — identical across all
-    suite carriers, and top-level (not under ``raw``) so it survives the
-    aggregator's ``strip_raw()``. ``raw_status`` is the carrier's own text, or
+    suite carriers. ``raw_status`` is the carrier's own text, or
     its event code when the API has no human-readable text. Sorted oldest →
     newest and capped to the most recent ``max_events``.
     """
@@ -333,31 +333,17 @@ def _current_status(raw: dict) -> tuple[str | None, ParcelStatus]:
     return raw_status, status
 
 
-# ``raw`` ends up in sensor attributes and recorder-stored events, so a field
-# only reaches it from this list. The order also holds names, addresses,
-# coordinates, delivery photos, door and intercom codes, a proxy's personal
-# number and the codes that claim the parcel, and it has never been seen on a
-# real parcel, so an unknown field has to stay out by default. A field earns its
-# place by being about the parcel or its delivery and useful in an automation.
-PUBLISHED_RAW_FIELDS = frozenset(
-    {
-        "courier_status_formatted",
-        "dropoff_earliest_time",
-        "dropoff_latest_time",
-        "dropoff_eta",
-        "product_name",
-        "is_large",
-        "cold_delivery",
-        "can_leave_in_front_of_door",
-        "leave_in_front_of_door",
-        "should_ring",
-    }
-)
+def _extra(raw: dict, delivered: bool) -> dict:
+    """Return ``extra``, with ``live_eta`` in the format every carrier uses.
 
-
-def published_raw(raw: dict) -> dict:
-    """Return the publishable subset of an order record."""
-    return {key: value for key, value in raw.items() if key in PUBLISHED_RAW_FIELDS}
+    On a delivered order ``dropoff_eta`` holds the delivery moment, which is
+    ``delivered_at`` and no longer an estimate.
+    """
+    extra = build_extra(raw)
+    live_eta = to_iso_timestamp(extra.pop("live_eta", None), "dropoff_eta")
+    if live_eta and not delivered:
+        extra["live_eta"] = live_eta
+    return extra
 
 
 def _moment(value: Any, zone: tzinfo) -> tuple[datetime, bool, str] | None:
@@ -465,13 +451,12 @@ def is_pickup(
 def normalize_parcel(
     raw: dict, *, tracking_code: str | None = None, include_history: bool = False
 ) -> dict:
-    """Return a carrier-agnostic parcel dict with the payload under ``raw``.
+    """Return a carrier-agnostic parcel dict, with other useful fields in ``extra``.
 
     ``tracking_code`` is the user's tracking-link token; it stands in as the
     barcode because no stable order reference has been confirmed on that route.
     The account inbox has no token, so it uses the order's ``id``.
-    ``raw`` is :func:`published_raw` of the order; the whole record stays on the
-    coordinator for diagnostics. ``receiver``, ``weight``, ``dimensions`` and
+    The whole record stays on the coordinator for diagnostics. ``receiver``, ``weight``, ``dimensions`` and
     ``pickup_point`` are
     ``None`` until a populated response establishes their shape.
     """
@@ -533,7 +518,7 @@ def normalize_parcel(
         "weight": None,
         "dimensions": None,
         "history": build_history(timeline) if include_history else None,
-        "raw": published_raw(raw),
+        "extra": _extra(raw, delivered),
     }
 
 

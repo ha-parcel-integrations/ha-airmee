@@ -7,7 +7,7 @@ from custom_components.airmee.diagnostics import (
     async_get_config_entry_diagnostics,
     redact,
 )
-from custom_components.airmee.parcels import published_raw
+from custom_components.airmee.parcels import normalize_parcel
 
 from .payloads import active_sample
 
@@ -101,7 +101,7 @@ def _entry(data: dict) -> MagicMock:
             "contents": "Running shoes",
             "url": "https://tracking.airmee.com/#/track/tok",
             "status": "out_for_delivery",
-            "raw": published_raw(active_sample()),
+            "extra": normalize_parcel(active_sample())["extra"],
         }
     ]
     entry.runtime_data.coordinator.orders = [active_sample()]
@@ -133,8 +133,8 @@ async def test_diagnostics_redacts_credentials_and_payload_pii(hass):
     assert incoming["receiver"] == REDACTED
     assert incoming["contents"] == REDACTED
     assert incoming["url"] == REDACTED
-    assert "pin" not in incoming["raw"]
-    assert "receiver_name" not in incoming["raw"]
+    assert "pin" not in incoming["extra"]
+    assert "receiver_name" not in incoming["extra"]
     assert result["orders"][0]["pin"] == REDACTED
     assert result["orders"][0]["receiver_name"] == REDACTED
     assert incoming["status"] == "out_for_delivery"

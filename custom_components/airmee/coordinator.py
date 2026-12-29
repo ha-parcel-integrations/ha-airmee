@@ -162,7 +162,7 @@ class AirmeeBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         # contents change can be re-applied without a fetch.
         self._parcel_codes: dict[int, str] = {}
         # The whole order records behind this cycle's parcels, for diagnostics
-        # only: they hold what ``published_raw`` keeps out of state and events.
+        # only: they hold what ``extra`` keeps out of state and events.
         self.orders: list[dict] = []
         # Tracking codes confirmed delivered on a prior refresh — excluded
         # from the fetch this cycle since a delivered parcel's payload can
