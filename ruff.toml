@@ -28,7 +28,7 @@ known-first-party = ["custom_components"]
 
 [lint.per-file-ignores]
 # Tests don't need docstrings (PEP 257 / D rules); everything else stays on.
-# A common HACS pragmatism — Home Assistant core does document its tests.
+# A common pragmatism for custom integrations — Home Assistant core does document its tests.
 "tests/**" = ["D"]
 # Tooling scripts (and their tests) are exempt from docstrings too. Carrier
 # repos have no scripts/ dir, so this is a no-op there; the template does.
